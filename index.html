@@ -1,0 +1,91 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Live Flight Tracker</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+  <style>
+    body, html { margin: 0; padding: 0; height: 100%; }
+    #map { height: 100vh; width: 100vw; }
+    .info-box, .search-box, .ads-box {
+      position: absolute;
+      background: white;
+      padding: 10px;
+      border-radius: 8px;
+      box-shadow: 0 0 5px rgba(0,0,0,0.3);
+      z-index: 1000;
+    }
+    .info-box { top: 10px; left: 10px; }
+    .search-box { top: 10px; right: 10px; }
+    .ads-box {
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    .search-box input { padding: 5px; width: 150px; }
+    .search-box button { padding: 5px 10px; margin-left: 5px; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div class="info-box">
+    <h3>Live Flight Tracker</h3>
+    <p>Enter a flight number (e.g., PK739) to track live.</p>
+  </div>
+  <div class="search-box">
+    <input type="text" id="flightInput" placeholder="Enter Flight No" />
+    <button onclick="trackFlight()">Track</button>
+  </div>
+  <div class="ads-box">
+    <!-- AdSense -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+    <ins class="adsbygoogle"
+         style="display:block"
+         data-ad-client="ca-pub-4778709011333258"
+         data-ad-slot="1234567890"
+         data-ad-format="auto"
+         data-full-width-responsive="true"></ins>
+    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </div>
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script>
+    const map = L.map('map').setView([24.7136, 46.6753], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    let marker;
+    function addFlightMarker(lat, lon, flightNo) {
+      if (marker) map.removeLayer(marker);
+      const planeIcon = L.icon({
+        iconUrl: 'https://cdn-icons-png.flaticon.com/512/747/747376.png',
+        iconSize: [32, 32],
+        iconAnchor: [16, 16]
+      });
+      marker = L.marker([lat, lon], { icon: planeIcon }).addTo(map)
+        .bindPopup(`<b>Flight: ${flightNo}</b><br>Live Position`)
+        .openPopup();
+      map.setView([lat, lon], 6);
+    }
+
+    async function trackFlight() {
+      const flightNo = document.getElementById("flightInput").value.toUpperCase();
+      if (!flightNo) return alert("Please enter a flight number like PK739");
+      try {
+        const res = await fetch(`https://your-backend-url.onrender.com/api/flight/${flightNo}`);
+        const data = await res.json();
+        if (data && data.latitude && data.longitude) {
+          addFlightMarker(data.latitude, data.longitude, data.flight);
+        } else {
+          alert("Flight not found or no live data available.");
+        }
+      } catch (err) {
+        alert("Error connecting to API server.");
+        console.error(err);
+      }
+    }
+  </script>
+</body>
+</html>
